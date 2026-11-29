@@ -186,3 +186,19 @@ def test_github_write_self_approval_rejected(client, other_client):
     # The requester cannot approve their own write.
     response = client.post(f"/api/github-writes/{approval['id']}/approve")
     assert response.status_code == 409
+def test_patch_hunk_with_omitted_counts_defaults_to_one():
+    from app.services.patches.diff import apply_diff, parse_unified_diff
+
+    patch = """\
+--- a/example.py
++++ b/example.py
+@@ -1 +1 @@
+-old_value = 1
++new_value = 2
+"""
+
+    parsed = parse_unified_diff(patch)
+
+    assert parsed.files[0].hunks[0].old_count == 1
+    assert parsed.files[0].hunks[0].new_count == 1
+    assert apply_diff("old_value = 1\n", parsed.files[0]) == "new_value = 2\n"

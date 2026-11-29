@@ -43,3 +43,4 @@ cd frontend && npm run build
 See [backend/README.md](backend/README.md) for environment variables,
 migrations, demo-mode limitations, GitHub App setup, AI provider configuration,
 sandbox security requirements, and known limitations.
+!!!!!!!!!!!!

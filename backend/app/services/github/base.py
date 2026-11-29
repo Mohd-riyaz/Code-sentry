@@ -1,10 +1,8 @@
 """GitHub adapter interface, data objects, and error taxonomy.
 
 Implementations:
-* ``mock``       — synthetic demo data (clearly labeled, no network).
-* ``github-app`` — real GitHub App installation auth + REST API (requires
-  credentials; see README). Read-only by design: this protocol exposes no
-  write operations.
+* mock — synthetic demo data.
+* github-app — read-only GitHub App integration.
 """
 
 from __future__ import annotations
@@ -76,37 +74,114 @@ class GitHubFileContentData:
     blob_sha: str | None
 
 
+class GitHubError(UpstreamError):
+    code = "github_error"
+    status_code = 502
+
+
+class GitHubNotFoundError(GitHubError, NotFoundError):
+    """A requested repository, pull request, or file was not found."""
+
+    status_code = 404
+    code = "github_not_found"
+
+    def __init__(self, message: str, *, details: dict | None = None) -> None:
+        NotFoundError.__init__(
+            self,
+            message,
+            code=self.code,
+            details=details,
+        )
+
+
+class GitHubPermissionError(GitHubError):
+    status_code = 403
+    code = "github_permission_denied"
+
+
+class GitHubRateLimitedError(GitHubError, UpstreamRateLimitedError):
+    status_code = 429
+    code = "github_rate_limited"
+
+    def __init__(
+        self, message: str, *, retry_after: int | None = None
+    ) -> None:
+        details = {"retry_after_seconds": retry_after} if retry_after else {}
+
+        UpstreamRateLimitedError.__init__(
+            self,
+            message,
+            code=self.code,
+            status_code=self.status_code,
+            details=details,
+        )
+
+        self.retry_after = retry_after
+
+
+class GitHubTimeoutError(GitHubError, UpstreamTimeoutError):
+    status_code = 504
+    code = "github_timeout"
+
+
 class GitHubAdapter:
     """Read-only GitHub access interface."""
 
     is_mock: bool = False
 
-    def list_repositories(self, *, page_size: int = 50) -> Iterator[GitHubRepositoryData]:  # pragma: no cover
+    def list_repositories(
+        self, *, page_size: int = 50
+    ) -> Iterator[GitHubRepositoryData]:
         raise NotImplementedError
 
-    def get_repository(self, full_name: str) -> GitHubRepositoryData:  # pragma: no cover
+    def get_repository(self, full_name: str) -> GitHubRepositoryData:
         raise NotImplementedError
 
     def list_pull_requests(
         self, full_name: str, *, page_size: int = 50
-    ) -> Iterator[GitHubPullRequestData]:  # pragma: no cover
+    ) -> Iterator[GitHubPullRequestData]:
         raise NotImplementedError
 
-    def get_pull_request(self, full_name: str, number: int) -> GitHubPullRequestData:  # pragma: no cover
+    def get_pull_request(
+        self, full_name: str, number: int
+    ) -> GitHubPullRequestData:
         raise NotImplementedError
 
     def list_pull_request_files(
         self, full_name: str, number: int
-    ) -> Iterator[GitHubChangedFileData]:  # pragma: no cover
+    ) -> Iterator[GitHubChangedFileData]:
         raise NotImplementedError
 
     def get_file_content(
         self, full_name: str, path: str, ref: str
-    ) -> GitHubFileContentData:  # pragma: no cover
+    ) -> GitHubFileContentData:
         raise NotImplementedError
 
-    def check_access(self, full_name: str) -> bool:  # pragma: no cover
+    def download_revision_archive(
+        self, full_name: str, commit_sha: str
+    ) -> bytes:
+        """Return an archive for an exact repository commit.
+
+        This fallback fails safely until an adapter implements the download.
+        The caller must validate and safely extract the returned archive.
+        """
+        raise GitHubError(
+            "Complete revision download is not implemented for this adapter."
+        )
+
+    def check_access(self, full_name: str) -> bool:
         raise NotImplementedError
+
+
+@dataclass
+class MockFaultConfig:
+    """Fault injection for mock adapter tests."""
+
+    fail_repositories: bool = False
+    fail_pull_requests: bool = False
+    rate_limited: bool = False
+    timeout: bool = False
+    missing_files: bool = False
 
 
 __all__ = [
@@ -120,52 +195,5 @@ __all__ = [
     "GitHubRateLimitedError",
     "GitHubTimeoutError",
     "GitHubPermissionError",
+    "MockFaultConfig",
 ]
-
-
-class GitHubError(UpstreamError):
-    code = "github_error"
-    status_code = 502
-
-
-class GitHubNotFoundError(GitHubError, NotFoundError):
-    """Requested repository/PR/file does not exist (or is invisible)."""
-
-    status_code = 404
-    code = "github_not_found"
-
-    def __init__(self, message: str, *, details: dict | None = None) -> None:
-        NotFoundError.__init__(self, message, code=self.code, details=details)
-
-
-class GitHubPermissionError(GitHubError):
-    status_code = 403
-    code = "github_permission_denied"
-
-
-class GitHubRateLimitedError(GitHubError, UpstreamRateLimitedError):
-    status_code = 429
-    code = "github_rate_limited"
-
-    def __init__(self, message: str, *, retry_after: int | None = None) -> None:
-        details = {"retry_after_seconds": retry_after} if retry_after else {}
-        UpstreamRateLimitedError.__init__(
-            self, message, code=self.code, status_code=self.status_code, details=details
-        )
-        self.retry_after = retry_after
-
-
-class GitHubTimeoutError(GitHubError, UpstreamTimeoutError):
-    status_code = 504
-    code = "github_timeout"
-
-
-@dataclass
-class MockFaultConfig:
-    """Fault injection for the mock adapter (tests + demo of error handling)."""
-
-    fail_repositories: bool = False
-    fail_pull_requests: bool = False
-    rate_limited: bool = False
-    timeout: bool = False
-    missing_files: bool = False
