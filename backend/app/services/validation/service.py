@@ -219,6 +219,10 @@ class ValidationService:
         review = self.db.get(ReviewRun, run.review_run_id)
         assert review is not None
 
+                # Record the runner actually used by the worker. It may differ from
+        # the API process that created the validation request.
+        run.runner = self.sandbox.name
+        run.is_simulated = self.sandbox.is_simulated
         run.status = ValidationStatus.RUNNING.value
         self.db.flush()
 
@@ -323,11 +327,17 @@ class ValidationService:
         if run.is_simulated:
             run.message += " (simulated runner — nothing was executed)"
 
-        patch.status = (
-            PatchStatus.VALIDATED.value
-            if run.verified
-            else PatchStatus.VALIDATION_FAILED.value
-        )
+        if run.verified:
+            patch.status = PatchStatus.VALIDATED.value
+        elif overall in (
+            CheckStatus.FAILED.value,
+            CheckStatus.TIMED_OUT.value,
+        ):
+            patch.status = PatchStatus.VALIDATION_FAILED.value
+        else:
+            # Passed but unverified, simulated, or unavailable:
+            # keep the patch accepted without claiming verification.
+            patch.status = PatchStatus.ACCEPTED.value
 
         self.db.flush()
 
