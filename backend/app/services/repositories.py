@@ -1,8 +1,9 @@
-"""Repository and pull-request access with per-user authorization.
+"""Synchronize repository records.
 
-Authorization model: a user sees a repository only if a row exists in
-``repository_access`` for them. Resources the user cannot see return 404 (not
-403) to avoid leaking existence.
+Repository records may be stored without granting a user access.
+Access is granted only when explicitly requested by the caller.
+
+User-specific GitHub authorization is not yet connected.
 """
 
 from __future__ import annotations
@@ -37,9 +38,44 @@ class RepositoryService:
 
     # --- authorization -----------------------------------------------------
     def accessible_repository_ids(self, user: User) -> set[str]:
+        """Return repository IDs authorized for this request.
+
+        Demo users continue to use explicit local grants.
+
+        Non-demo users require a verified GitHub access context in the current
+        database session. Missing or mismatched context fails closed.
+        """
+        if user.is_demo_user:
+            rows = self.db.scalars(
+                select(RepositoryAccess.repository_id).where(
+                    RepositoryAccess.user_id == user.id
+                )
+            ).all()
+            return set(rows)
+
+        access_context = self.db.info.get("github_user_access")
+
+        if not isinstance(access_context, dict):
+            return set()
+
+        if access_context.get("user_id") != user.id:
+            return set()
+
+        visible_github_ids = access_context.get("repository_ids")
+
+        if not isinstance(visible_github_ids, frozenset):
+            return set()
+
+        if not visible_github_ids:
+            return set()
+
         rows = self.db.scalars(
-            select(RepositoryAccess.repository_id).where(RepositoryAccess.user_id == user.id)
+            select(Repository.id).where(
+                Repository.github_repo_id.in_(visible_github_ids),
+                Repository.is_mock.is_(False),
+            )
         ).all()
+
         return set(rows)
 
     def get_repository_for_user(self, user: User, repository_id: str) -> Repository:
@@ -66,13 +102,19 @@ class RepositoryService:
         repositories, so it must never auto-grant them to every caller.
         """
         synced: list[Repository] = []
-        should_grant = grant_access or not self.github.is_mock
+        should_grant = grant_access
         try:
             for data in self.github.list_repositories():
                 synced.append(self._upsert_repository(data, user, grant_access=should_grant))
         except GitHubError:
             raise
-        return synced
+        authorized_ids = self.accessible_repository_ids(user)
+
+        return [
+            repository
+            for repository in synced
+            if repository.id in authorized_ids
+        ]
 
     def _upsert_repository(
         self, data: GitHubRepositoryData, user: User, *, grant_access: bool = True

@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -52,18 +52,26 @@ class Settings(BaseSettings):
     # `demo` mode is an explicit development/demo authentication mode: every
     # request is treated as a seeded demo user. It is NOT production-ready and
     # must never be used with real GitHub installations.
-    auth_mode: Literal["demo", "github"] = "demo"
+    auth_mode: Literal["demo", "github", "github-session"] = "demo"
     demo_auth_token: str = "demo-token-change-me"
     demo_default_user_email: str = "demo@codesentry.local"
     # GitHub App user-access-token verification (real mode). Requires an
     # external OAuth/App setup; see README before enabling.
     github_api_url: str = "https://api.github.com"
+    session_encryption_key: str | None = Field(default=None, repr=False)
 
     # --- GitHub adapter ----------------------------------------------------
     github_adapter: Literal["mock", "github-app"] = "mock"
     github_app_id: str | None = None
     github_app_private_key_path: str | None = None
     github_app_webhook_secret: str | None = None
+
+        # GitHub App user sign-in. The secret stays server-side.
+    github_client_id: str | None = None
+    github_client_secret: str | None = Field(default=None, repr=False)
+    github_user_callback_url: str | None = None
+    github_login_test_enabled: bool = False
+
     github_request_timeout_seconds: float = 20.0
     github_page_size: int = 50
 
