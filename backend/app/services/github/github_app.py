@@ -75,7 +75,88 @@ class GitHubAppAdapter(GitHubAdapter):
             "iss": self.app_id,
         }
         return jwt.encode(payload, self.private_key, algorithm="RS256")
+    def list_revision_files(
+        self,
+        full_name: str,
+        base_sha: str,
+        head_sha: str,
+    ) -> list[GitHubChangedFileData]:
+        """Compare two recorded commits using the GitHub REST API."""
+        sha_pattern = r"[0-9a-fA-F]{40}"
 
+        if not re.fullmatch(sha_pattern, base_sha):
+            raise GitHubError("A full base commit SHA is required.")
+
+        if not re.fullmatch(sha_pattern, head_sha):
+            raise GitHubError("A full head commit SHA is required.")
+
+        repo = self.get_repository(full_name)
+
+        if repo.installation_id is None:
+            raise GitHubError(
+                "Repository has no GitHub App installation ID."
+            )
+
+        # Use the canonical repository name returned by GitHub.
+        parts = repo.full_name.split("/")
+
+        if len(parts) != 2 or any(
+            not re.fullmatch(r"[A-Za-z0-9_.-]+", part)
+            or part in {".", ".."}
+            for part in parts
+        ):
+            raise GitHubError("Invalid repository name.")
+
+        owner, name = parts
+
+        payload = self._request(
+            "GET",
+            (
+                f"/repos/{owner}/{name}/compare/"
+                f"{base_sha.lower()}...{head_sha.lower()}"
+            ),
+            installation=repo.installation_id,
+            params={"per_page": 1, "page": 1},
+        )
+
+        if not isinstance(payload, dict):
+            raise GitHubError("GitHub returned an invalid comparison.")
+
+        items = payload.get("files")
+
+        if not isinstance(items, list):
+            raise GitHubError(
+                "GitHub did not return the changed-file list."
+            )
+
+        if len(items) >= 300:
+            raise GitHubError(
+                "The comparison reached GitHub's changed-file limit; "
+                "a complete review cannot be guaranteed."
+            )
+
+        changed_files: list[GitHubChangedFileData] = []
+
+        for item in items:
+            if not isinstance(item, dict) or not isinstance(
+                item.get("filename"), str
+            ):
+                raise GitHubError(
+                    "GitHub returned invalid changed-file data."
+                )
+
+            changed_files.append(
+                GitHubChangedFileData(
+                    path=item["filename"],
+                    change_type=item.get("status", "modified"),
+                    additions=item.get("additions", 0),
+                    deletions=item.get("deletions", 0),
+                    patch=item.get("patch"),
+                    blob_sha=item.get("sha"),
+                )
+            )
+
+        return changed_files
     def installation_token(self, installation_id: int) -> str:
         cached = self._installation_token_cache.get(installation_id)
 

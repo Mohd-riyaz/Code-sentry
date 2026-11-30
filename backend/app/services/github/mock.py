@@ -268,7 +268,37 @@ class MockGitHubAdapter(GitHubAdapter):
 
     def __init__(self, faults: MockFaultConfig | None = None) -> None:
         self.faults = faults or MockFaultConfig()
+    
+    def list_revision_files(
+        self,
+        full_name: str,
+        base_sha: str,
+        head_sha: str,
+    ) -> list[GitHubChangedFileData]:
+        """Return synthetic files for a matching seeded PR revision."""
+        self._guard(prs=True)
+        repo = self._repo(full_name)
 
+        matches = [
+            pr
+            for pr in MOCK_PULL_REQUESTS
+            if pr["repository_id"] == repo["id"]
+            and pr["base_sha"] == base_sha
+            and pr["head_sha"] == head_sha
+        ]
+
+        if len(matches) != 1:
+            raise GitHubNotFoundError(
+                "No unique mock pull request matches the recorded revisions."
+            )
+
+        if self.faults.missing_files:
+            return []
+
+        return [
+            GitHubChangedFileData(**file_data)
+            for file_data in _changed_files_for(matches[0])
+        ]
     def _guard(self, *, prs: bool = False) -> None:
         from app.services.github.base import (
             GitHubRateLimitedError,

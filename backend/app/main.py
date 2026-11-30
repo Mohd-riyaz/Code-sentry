@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
-
+from app.api.routes import review_publish as review_publish_routes
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -140,7 +140,7 @@ def create_app() -> FastAPI:
     )
 
     install_error_handlers(app)
-
+    app.include_router(review_publish_routes.router)
     app.include_router(health_routes.router)
     app.include_router(auth_routes.router)
     app.include_router(repositories_routes.router)

@@ -44,16 +44,20 @@
   * {
     @apply border-border;
   }
+
   html {
     @apply scroll-smooth;
   }
+
   body {
     @apply bg-bg text-text font-sans antialiased;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
+
   ::selection {
     @apply bg-accent-bg text-accent;
   }
+
   :focus-visible {
     @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-bg;
   }
@@ -64,36 +68,220 @@
     scrollbar-width: thin;
     scrollbar-color: var(--color-border) transparent;
   }
+
   .scrollbar-thin::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
+
   .scrollbar-thin::-webkit-scrollbar-track {
     background: transparent;
   }
+
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background-color: var(--color-border);
     border-radius: 4px;
     border: 2px solid transparent;
     background-clip: content-box;
   }
+
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background-color: var(--color-border-strong);
   }
+
   .text-balance {
     text-wrap: balance;
   }
+
   .animate-in {
     animation: animate-in 0.2s ease-out;
   }
+
   @keyframes animate-in {
     from {
       opacity: 0;
       transform: translateY(-4px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
     }
+  }
+}
+
+/* CodeSentry visual refinements */
+
+@layer base {
+
+  :root,
+  html.dark {
+    --color-bg: #0b0c14;
+    --color-bg-elevated: #141622;
+    --color-bg-hover: #1d2030;
+    --color-border: #2a2e40;
+    --color-border-strong: #41465e;
+
+    --color-text: #f1f1f7;
+    --color-text-muted: #a7a9bd;
+    --color-text-dim: #8589a1;
+
+    --color-accent: #a78bfa;
+    --color-accent-hover: #c4b5fd;
+    --color-accent-bg: rgba(167, 139, 250, 0.12);
+    --color-accent-border: rgba(167, 139, 250, 0.28);
+  }
+
+  html.light {
+    --color-bg: #f5f5fa;
+    --color-bg-elevated: #ffffff;
+    --color-bg-hover: #ececf5;
+    --color-border: #dedfec;
+    --color-border-strong: #c7cada;
+
+    --color-text: #1b1d2d;
+    --color-text-muted: #5d6177;
+    --color-text-dim: #73778b;
+
+    --color-accent: #6d42d7;
+    --color-accent-hover: #5830bd;
+    --color-accent-bg: rgba(109, 66, 215, 0.09);
+    --color-accent-border: rgba(109, 66, 215, 0.23);
+  }
+
+  body {
+    background-color: var(--color-bg);
+    background-image:
+      radial-gradient(ellipse at 80% 0%,
+        rgba(139, 92, 246, 0.08),
+        transparent 35rem);
+    background-attachment: fixed;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+}
+
+@layer components {
+  .cs-card {
+    border-color: var(--color-border);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.025) inset,
+      0 12px 32px rgba(0, 0, 0, 0.12);
+    transition:
+      border-color 200ms ease,
+      box-shadow 200ms ease,
+      transform 200ms ease;
+  }
+
+  html.dark .cs-card {
+    background-image: linear-gradient(145deg,
+        rgba(255, 255, 255, 0.025),
+        transparent 52%);
+  }
+
+  html.light .cs-card {
+    box-shadow:
+      0 1px 2px rgba(25, 28, 48, 0.04),
+      0 12px 30px rgba(25, 28, 48, 0.05);
+  }
+
+  a:hover>.cs-card {
+    border-color: var(--color-accent-border);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.03) inset,
+      0 16px 36px rgba(0, 0, 0, 0.18);
+    transform: translateY(-2px);
+  }
+
+  input:focus-visible,
+  select:focus-visible {
+    border-color: var(--color-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  a:hover>.cs-card {
+    transform: none;
+  }
+}
+
+@layer components {
+  .cs-sidebar {
+    background:
+      linear-gradient(180deg,
+        rgba(167, 139, 250, 0.06),
+        transparent 18rem),
+      var(--color-bg-elevated);
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.08);
+  }
+
+  .cs-sidebar nav a {
+    position: relative;
+    min-height: 2.7rem;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .cs-sidebar nav a:hover {
+    transform: translateX(3px);
+  }
+
+  .cs-sidebar nav a[aria-current='page'] {
+    background: linear-gradient(90deg,
+        var(--color-accent-bg),
+        transparent);
+    color: var(--color-accent);
+  }
+
+  .cs-sidebar nav a[aria-current='page']::before {
+    position: absolute;
+    left: 0;
+    top: 0.55rem;
+    bottom: 0.55rem;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    content: '';
+  }
+
+  .cs-topbar {
+    background-color: color-mix(in srgb,
+        var(--color-bg-elevated) 88%,
+        transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  html.light .cs-sidebar {
+    box-shadow: 8px 0 32px rgba(35, 30, 70, 0.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-sidebar nav a:hover {
+    transform: none;
   }
 }
