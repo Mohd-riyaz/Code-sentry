@@ -12,13 +12,17 @@ import { History } from '@/pages/History'
 import { Settings } from '@/pages/Settings'
 import { NotFound } from '@/pages/NotFound'
 import { Help } from '@/pages/Help'
-
+import { LandingPage } from '@/pages/LandingPage'
 export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <LandingPage />,
+  },
   {
     path: '/',
     element: <MainLayout />,
     children: [
-      { index: true, element: <Dashboard /> },
+      { path: 'dashboard', element: <Dashboard /> },
       { path: 'repositories', element: <Repositories /> },
       { path: 'repositories/:repoId', element: <RepositoryDetail /> },
       { path: 'repositories/:repoId/pull-requests/:prId', element: <PullRequestDetail /> },

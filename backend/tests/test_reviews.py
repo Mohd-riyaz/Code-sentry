@@ -48,16 +48,38 @@ def test_review_of_unknown_pr_is_404(client):
 
 
 def test_review_records_analysis_evidence(client):
-    """Ruff runs (it is installed in the dev environment); evidence is recorded."""
+    """Record Ruff findings and report unavailable AI review separately."""
     review = start_review(client)
-    assert review["analysisStatus"] in ("completed", "unavailable")
-    if review["analysisStatus"] == "completed":
-        assert review["findingsCount"] > 0
-        assert review["analysisMessage"] is None or isinstance(review["analysisMessage"], str)
-    else:
-        # Analyzer unavailable must be reported, never faked as success.
-        assert "not found" in (review["analysisMessage"] or "")
 
+    assert review["analysisStatus"] in (
+        "completed",
+        "partial",
+        "unavailable",
+    )
+
+    if review["analysisStatus"] == "unavailable":
+        # The static analyzer must not be presented as successful.
+        assert "not found" in (review["analysisMessage"] or "").lower()
+
+    else:
+        # Ruff is installed in the development test environment and the
+        # seeded mock files contain detectable findings.
+        assert review["findingsCount"] > 0
+
+        findings = client.get(
+            f"/api/reviews/{review['id']}/findings"
+        ).json()
+
+        assert any(
+            finding["source"] == "static-analysis"
+            and finding["sourceTool"] == "ruff"
+            for finding in findings
+        )
+
+        if review["analysisStatus"] == "partial":
+            assert "AI review unavailable" in (
+                review["analysisMessage"] or ""
+            )
 
 def test_findings_are_normalized_with_evidence(client):
     review = start_review(client)

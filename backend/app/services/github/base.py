@@ -141,7 +141,16 @@ class GitHubAdapter:
         self, full_name: str, *, page_size: int = 50
     ) -> Iterator[GitHubPullRequestData]:
         raise NotImplementedError
-
+    def list_revision_files(
+        self,
+        full_name: str,
+        base_sha: str,
+        head_sha: str,
+    ) -> list[GitHubChangedFileData]:
+        """Return changed files for two recorded commit SHAs."""
+        raise GitHubError(
+            "Revision comparison is not implemented for this adapter."
+        )
     def get_pull_request(
         self, full_name: str, number: int
     ) -> GitHubPullRequestData:

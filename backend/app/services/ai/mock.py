@@ -42,7 +42,13 @@ class MockLLMProvider(LLMProvider):
                 model=self.model,
                 latency_ms=int((time.monotonic() - started) * 1000),
             )
-
+        if "reviewing changes in a pull request" in system_prompt.lower():
+            return LLMResponse(
+                text='{"findings": []}',
+                provider=self.name,
+                model=self.model,
+                latency_ms=int((time.monotonic() - started) * 1000),
+            )
         is_patch = "unified diff" in system_prompt.lower()
         file_path, file_content = self._extract_file_context(user_prompt)
 

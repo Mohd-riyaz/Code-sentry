@@ -6,10 +6,12 @@ from app.models.patch import CheckDefinition, CheckRun, Patch, PatchQualityScore
 from app.models.repository import PullRequest, Repository, RepositoryAccess
 from app.models.review import AiInvocation, FileSnapshot, Finding, ReviewRun
 from app.models.user import User, UserPreferences, UserSessionState
+from app.models.review_publication import ReviewPublication
 
 __all__ = [
     "Base",
     "User",
+    "ReviewPublication",
     "UserPreferences",
     "UserSessionState",
     "Repository",

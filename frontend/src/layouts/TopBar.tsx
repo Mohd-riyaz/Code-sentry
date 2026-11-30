@@ -1,4 +1,4 @@
-import { User, LogOut, Settings } from 'lucide-react'
+import { LogOut, Settings, User } from 'lucide-react'
 
 import { isApiMode } from '@/api/client'
 import { GitHubSessionControls } from '@/components/common/GitHubSessionControls'
@@ -26,9 +26,9 @@ export function TopBar() {
     isApiMode && import.meta.env.VITE_USE_SESSION === 'true'
 
   return (
-    <header className="sticky top-0 z-30 h-16 w-full border-b border-border bg-bg-elevated/95 backdrop-blur">
+    <header className="cs-topbar sticky top-0 z-30 h-16 w-full border-b border-border bg-bg-elevated/95 backdrop-blur">
       <div className="ml-64 flex h-full items-center justify-between px-4">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <h1 className="max-w-[300px] truncate text-lg font-semibold text-text">
             CodeSentry
           </h1>
@@ -48,10 +48,10 @@ export function TopBar() {
               value={theme}
               onChange={(event) =>
                 setTheme(
-                  event.target.value as 'dark' | 'light' | 'system'
+                  event.target.value as 'dark' | 'light' | 'system',
                 )
               }
-              className="h-8 rounded-md border border-border bg-bg px-2 py-1 text-xs text-text focus:outline-none focus:ring-2 focus:ring-accent"
+              className="h-9 rounded-lg border border-border bg-bg px-3 py-1 text-xs text-text transition-colors hover:border-border-strong focus:outline-none focus:ring-2 focus:ring-accent"
               aria-label="Select theme"
             >
               <option value="dark">Dark</option>
@@ -76,6 +76,7 @@ export function TopBar() {
                       src="https://github.com/github.png"
                       alt=""
                     />
+
                     <AvatarFallback className="bg-accent text-white">
                       GH
                     </AvatarFallback>
@@ -94,6 +95,7 @@ export function TopBar() {
                     <p className="truncate text-sm font-medium text-text">
                       Demo User
                     </p>
+
                     <p className="truncate text-xs text-text-muted">
                       Local demo session
                     </p>

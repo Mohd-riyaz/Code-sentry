@@ -104,7 +104,13 @@ class Container:
         return AIService(db, self.ai_provider, self.settings, self.audit_service(db))
 
     def analysis_service(self, db) -> AnalysisService:
-        return AnalysisService(db, self.github, self.analyzer, self.settings)
+        return AnalysisService(
+            db,
+            self.github,
+            self.analyzer,
+            self.settings,
+            ai_provider=self.ai_provider,
+        )
 
     def review_service(self, db) -> ReviewService:
         return ReviewService(db, self)
