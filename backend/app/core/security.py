@@ -104,7 +104,18 @@ class GitHubIdentityProvider(IdentityProvider):
 
 
 def get_identity_provider(settings: Settings) -> IdentityProvider:
-    return GitHubIdentityProvider() if settings.auth_mode == "github" else DemoIdentityProvider()
+    if settings.auth_mode == "github-session":
+        # Imported here to avoid a circular import.
+        from app.services.github.session_provider import (
+            GitHubSessionIdentityProvider,
+        )
+
+        return GitHubSessionIdentityProvider()
+
+    if settings.auth_mode == "github":
+        return GitHubIdentityProvider()
+
+    return DemoIdentityProvider()
 
 
 def authenticate_request(request: Request, db: Session) -> AuthContext:

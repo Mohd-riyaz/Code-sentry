@@ -137,3 +137,47 @@ def test_revision_download_fails_when_not_implemented():
             "example/repository",
             "0123456789abcdef0123456789abcdef01234567",
         )
+
+def test_real_adapter_does_not_automatically_grant_repository_access(client):
+    from app.db.session import session_scope
+    from app.models.user import User
+    from app.services.github.base import GitHubRepositoryData
+    from app.services.repositories import RepositoryService
+
+    class FakeRealGitHub:
+        is_mock = False
+
+        def list_repositories(self):
+            return iter(
+                [
+                    GitHubRepositoryData(
+                        id="gh-999990",
+                        github_repo_id=999990,
+                        owner="example",
+                        name="private-repo",
+                        full_name="example/private-repo",
+                        description=None,
+                        visibility="private",
+                        default_branch="main",
+                        url="https://github.com/example/private-repo",
+                        installation_id=123,
+                        is_mock=False,
+                    )
+                ]
+            )
+
+    container = client.app.state.container
+
+    with session_scope(container.session_factory) as db:
+        # The second seeded demo user starts with no repository grants.
+        user = db.get(User, "user-other")
+        assert user is not None
+
+        service = RepositoryService(db, FakeRealGitHub())
+
+        synced = service.sync_repositories(user)
+
+        # The record may be synchronized internally, but it must not be
+        # returned or made visible without access.
+        assert synced == []
+        assert service.list_repositories(user) == []

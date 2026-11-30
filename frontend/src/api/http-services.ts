@@ -56,6 +56,7 @@ export interface ApiConfig {
   token?: string
   demoUser?: string
   fetchImpl?: typeof fetch
+  useSession?: boolean
 }
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
@@ -66,11 +67,22 @@ function createRequester(config: ApiConfig) {
 
   return async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers: Record<string, string> = { ...(init.headers as Record<string, string>) }
-    if (config.token) headers.Authorization = `Bearer ${config.token}`
-    if (config.demoUser) headers['X-Demo-User'] = config.demoUser
+    if (!config.useSession && config.token) {
+      headers.Authorization = `Bearer ${config.token}`
+    }
+
+    if (!config.useSession && config.demoUser) {
+      headers['X-Demo-User'] = config.demoUser
+    }
     let response: Response
     try {
-      response = await doFetch(`${base}${path}`, { ...init, headers })
+      response = await doFetch(`${base}${path}`, {
+        ...init,
+        headers,
+        credentials: config.useSession
+          ? 'include'
+          : (init.credentials ?? 'same-origin'),
+      })
     } catch (cause) {
       throw new ApiError(0, 'network_error', 'Could not reach the CodeSentry API.', {
         cause: String(cause),
@@ -242,9 +254,16 @@ export function createHttpServices(config: ApiConfig): Services {
 
 export function apiConfigFromEnv(): ApiConfig {
   const env = import.meta.env
+  const useSession = env.VITE_USE_SESSION === 'true'
+
   return {
     baseUrl: env.VITE_API_BASE_URL ?? 'http://localhost:8000',
-    token: env.VITE_API_TOKEN ?? 'demo-token-change-me',
-    demoUser: env.VITE_API_DEMO_USER,
+    useSession,
+    token: useSession
+      ? undefined
+      : (env.VITE_API_TOKEN ?? 'demo-token-change-me'),
+    demoUser: useSession
+      ? undefined
+      : env.VITE_API_DEMO_USER,
   }
 }
