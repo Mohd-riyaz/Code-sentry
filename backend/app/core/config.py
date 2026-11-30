@@ -96,6 +96,7 @@ class Settings(BaseSettings):
     # `docker`    = hardened, opt-in container execution (see README caveats).
     # `disabled`  = real execution unavailable; checks report `unavailable`.
     sandbox_mode: Literal["simulated", "docker", "disabled"] = "simulated"
+    sandbox_local_host_uid: bool = False
     sandbox_docker_image: str = "python:3.12-slim"
     sandbox_timeout_seconds: int = 120
     sandbox_memory_mb: int = 512

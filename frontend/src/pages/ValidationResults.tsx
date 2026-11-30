@@ -1,37 +1,47 @@
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import type { ComponentType } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Separator } from '@/components/ui/separator'
 import {
-  GitBranch, FileText, Clock, ChevronRight, ExternalLink, ArrowLeft,
-  AlertTriangle, CheckCircle, Info, XCircle, MinusCircle, Settings, Upload,
-  Brain, Sparkles, FileCode, Terminal, Copy, Check, X, Loader2, ArrowRight,
-  Database, Shield, Zap, Package, Circle, HelpCircle
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle,
+  Clock,
+  HelpCircle,
+  Loader2,
+  MinusCircle,
+  Settings,
+  Shield,
+  XCircle,
 } from 'lucide-react'
-import { formatRelativeTime, formatDuration, shortSha, cn } from '@/lib/utils'
-import { queryKeys, getServices } from '@/api/client'
-import type { ValidationRun, CheckRun, CheckStatus, Patch } from '@/types/domain'
-import { CHECK_STATUS_LABELS, CHECK_STATUS_COLORS, CHECK_STATUS_BG_COLORS } from '@/types/domain'
-import { useState } from 'react'
 
-function CheckStatusBadge({ status }: { status: CheckStatus }) {
-  const Icon = STATUS_ICONS[status]
-  return (
-    <Badge
-      variant="default"
-      className={cn('gap-1', CHECK_STATUS_BG_COLORS[status], CHECK_STATUS_COLORS[status])}
-    >
-      {Icon && <Icon className="h-3 w-3" aria-hidden="true" />}
-      {CHECK_STATUS_LABELS[status]}
-    </Badge>
-  )
-}
+import { getServices, queryKeys } from '@/api/client'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn, formatDuration, formatRelativeTime } from '@/lib/utils'
+import type {
+  Check,
+  CheckRun,
+  CheckStatus,
+  ValidationRun,
+} from '@/types/domain'
+import {
+  CHECK_STATUS_BG_COLORS,
+  CHECK_STATUS_COLORS,
+  CHECK_STATUS_LABELS,
+} from '@/types/domain'
 
-const STATUS_ICONS: Record<CheckStatus, React.ComponentType<{ className?: string }>> = {
+
+const STATUS_ICONS: Record<
+  CheckStatus,
+  ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
+> = {
   passed: CheckCircle,
   failed: XCircle,
   skipped: MinusCircle,
@@ -40,36 +50,79 @@ const STATUS_ICONS: Record<CheckStatus, React.ComponentType<{ className?: string
   unavailable: HelpCircle,
 }
 
-function CheckRunRow({ run, check }: { run: CheckRun; check: import('@/types/domain').Check }) {
-  const isRunning = run.status === 'passed' || run.status === 'failed' // For demo, we show completed
+
+function CheckStatusBadge({ status }: { status: CheckStatus }) {
+  const Icon = STATUS_ICONS[status]
 
   return (
-    <div className="p-4 rounded-lg border border-border hover:bg-bg-hover transition-colors">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap mb-2">
-            <h4 className="font-medium text-text">{check.name}</h4>
+    <Badge
+      variant="default"
+      className={cn(
+        'gap-1',
+        CHECK_STATUS_BG_COLORS[status],
+        CHECK_STATUS_COLORS[status]
+      )}
+    >
+      {Icon && (
+        <Icon
+          className="h-3 w-3"
+          aria-hidden={true}
+        />
+      )}
+      {CHECK_STATUS_LABELS[status]}
+    </Badge>
+  )
+}
+
+
+function CheckRunRow({
+  run,
+  check,
+}: {
+  run: CheckRun
+  check: Check
+}) {
+  return (
+    <div className="rounded-lg border border-border p-4 transition-colors hover:bg-bg-hover">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <h4 className="font-medium text-text">
+              {check.name}
+            </h4>
+
             <CheckStatusBadge status={run.status} />
+
             {check.category && (
-              <Badge variant="secondary" size="sm">{check.category}</Badge>
+              <Badge variant="secondary" size="sm">
+                {check.category}
+              </Badge>
             )}
           </div>
-          <p className="text-sm text-text-muted">{check.description}</p>
+
+          <p className="text-sm text-text-muted">
+            {check.description}
+          </p>
+
           {run.output && (
-            <div className="mt-2 p-2 rounded bg-bg-elevated border border-border">
-              <p className="text-xs font-mono text-text-muted truncate max-w-[600px]">{run.output}</p>
+            <div className="mt-2 rounded border border-border bg-bg-elevated p-2">
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-text-muted">
+                {run.output}
+              </pre>
             </div>
           )}
         </div>
-        <div className="flex items-center gap-4 shrink-0 text-sm text-text-muted">
+
+        <div className="flex shrink-0 items-center gap-4 text-sm text-text-muted">
           <div className="flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{formatDuration(run.durationMs)}</span>
           </div>
+
           {run.startedAt && (
-            <div className="flex items-center gap-1">
-              <span>Started {formatRelativeTime(run.startedAt)}</span>
-            </div>
+            <span>
+              Started {formatRelativeTime(run.startedAt)}
+            </span>
           )}
         </div>
       </div>
@@ -77,60 +130,148 @@ function CheckRunRow({ run, check }: { run: CheckRun; check: import('@/types/dom
   )
 }
 
-function OverallStatusCard({ validation }: { validation: ValidationRun }) {
+
+function OverallStatusCard({
+  validation,
+}: {
+  validation: ValidationRun
+}) {
   const isCompleted = validation.status === 'completed'
   const isRunning = validation.status === 'running'
   const isPending = validation.status === 'pending'
+  const isFailed = validation.status === 'failed'
 
   const statusConfig = {
-    passed: { label: 'All Checks Passed', icon: CheckCircle, color: 'text-success bg-success-bg', border: 'border-success-border' },
-    failed: { label: 'Checks Failed', icon: XCircle, color: 'text-error bg-error-bg', border: 'border-error-border' },
-    skipped: { label: 'Checks Skipped', icon: MinusCircle, color: 'text-warning bg-warning-bg', border: 'border-warning-border' },
-    'timed-out': { label: 'Timed Out', icon: Clock, color: 'text-warning bg-warning-bg', border: 'border-warning-border' },
-    'not-configured': { label: 'Not Configured', icon: Settings, color: 'text-text-dim bg-bg-hover', border: 'border-border' },
-    unavailable: { label: 'Unavailable', icon: HelpCircle, color: 'text-text-dim bg-bg-hover', border: 'border-border' },
+    passed: {
+      label: 'Checks Passed',
+      description: 'Review the individual check results below.',
+      icon: CheckCircle,
+      color: 'text-success',
+      background: 'bg-success-bg',
+      border: 'border-success-border',
+    },
+    failed: {
+      label: 'Checks Failed',
+      description: 'One or more checks failed. Review their output below.',
+      icon: XCircle,
+      color: 'text-error',
+      background: 'bg-error-bg',
+      border: 'border-error',
+    },
+    skipped: {
+      label: 'Checks Skipped',
+      description: 'One or more checks were skipped.',
+      icon: MinusCircle,
+      color: 'text-warning',
+      background: 'bg-warning-bg',
+      border: 'border-warning-border',
+    },
+    'timed-out': {
+      label: 'Checks Timed Out',
+      description: 'A check exceeded its time limit.',
+      icon: Clock,
+      color: 'text-warning',
+      background: 'bg-warning-bg',
+      border: 'border-warning-border',
+    },
+    'not-configured': {
+      label: 'Checks Not Configured',
+      description: 'One or more checks have not been configured.',
+      icon: Settings,
+      color: 'text-text-muted',
+      background: 'bg-bg-hover',
+      border: 'border-border',
+    },
+    unavailable: {
+      label: 'Checks Unavailable',
+      description: 'One or more checks could not be run.',
+      icon: HelpCircle,
+      color: 'text-text-muted',
+      background: 'bg-bg-hover',
+      border: 'border-border',
+    },
   } as const
 
-  const config = isCompleted ? statusConfig[validation.overallStatus] : null
+  const config = isCompleted
+    ? statusConfig[validation.overallStatus]
+    : null
+
+  const StatusIcon = config?.icon
 
   return (
-    <Card className={cn(
-      'border-info-border/50 bg-info-bg/20',
-      isCompleted && config && `border-${config.border.split('-')[1]}/50 bg-${config.color.split(' ')[1].split('-')[0]}-bg/20`
-    )}>
+    <Card
+      className={cn(
+        'border-info-border/50 bg-info-bg/20',
+        config?.border,
+        isFailed && 'border-error'
+      )}
+    >
       <CardContent className="p-6">
-        <div className="flex items-center gap-4">
-          <div className={cn(
-            'h-12 w-12 rounded-xl flex items-center justify-center shrink-0',
-            isRunning && 'bg-info-bg',
-            isPending && 'bg-bg-hover',
-            isCompleted && config && config.color.replace('text-', 'bg-').replace('bg-', 'bg-')
-          )}>
-            {isRunning && <Loader2 className="h-6 w-6 animate-spin text-info" aria-hidden="true" />}
-            {isPending && <Circle className="h-6 w-6 text-text-muted" aria-hidden="true" />}
-            {isCompleted && config && <config.icon className={cn('h-6 w-6', config.color.split(' ')[0])} aria-hidden="true" />}
+        <div className="flex flex-wrap items-center gap-4">
+          <div
+            className={cn(
+              'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl',
+              isRunning && 'bg-info-bg',
+              isPending && 'bg-bg-hover',
+              isFailed && 'bg-error-bg',
+              config?.background
+            )}
+          >
+            {isRunning && (
+              <Loader2
+                className="h-6 w-6 animate-spin text-info"
+                aria-hidden="true"
+              />
+            )}
+
+            {isPending && (
+              <Clock
+                className="h-6 w-6 text-text-muted"
+                aria-hidden="true"
+              />
+            )}
+
+            {isFailed && (
+              <XCircle
+                className="h-6 w-6 text-error"
+                aria-hidden="true"
+              />
+            )}
+
+            {StatusIcon && config && (
+              <StatusIcon
+                className={cn('h-6 w-6', config.color)}
+                aria-hidden="true"
+              />
+            )}
           </div>
-          <div className="flex-1">
+
+          <div className="min-w-0 flex-1">
             <h3 className="font-medium text-text">
               {isRunning && 'Validation Running'}
               {isPending && 'Validation Pending'}
-              {isCompleted && config?.label}
+              {isFailed && 'Validation Failed'}
+              {isCompleted && (config?.label ?? 'Validation Completed')}
             </h3>
-            <p className="text-text-muted mt-1">
-              {isRunning && 'Checks are executing. Results will appear here when complete.'}
+
+            <p className="mt-1 text-text-muted">
+              {isRunning && 'Checks are running.'}
               {isPending && 'Validation has not started yet.'}
-              {isCompleted && config?.label === 'All Checks Passed' && 'All required checks passed. The patch is ready for merge approval.'}
-              {isCompleted && config?.label === 'Checks Failed' && 'One or more required checks failed. Review the results below for details.'}
-              {isCompleted && config?.label === 'Checks Skipped' && 'All checks were skipped. This may indicate a configuration issue.'}
+              {isFailed && 'Validation could not complete. Review the available results and worker logs.'}
+              {isCompleted && config?.description}
             </p>
           </div>
-          {isCompleted && validation.patchId && (
-            <Link to={`/patches/${validation.patchId}`}>
-              <Button variant="outline" size="sm">
-                <ArrowLeft className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+
+          {validation.patchId && (
+            <Button variant="outline" size="sm" asChild>
+              <Link to={`/patches/${validation.patchId}`}>
+                <ArrowLeft
+                  className="mr-1 h-3.5 w-3.5"
+                  aria-hidden="true"
+                />
                 Back to Patch
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           )}
         </div>
       </CardContent>
@@ -138,14 +279,26 @@ function OverallStatusCard({ validation }: { validation: ValidationRun }) {
   )
 }
 
+
 export function ValidationResults() {
   const { validationId } = useParams<{ validationId: string }>()
   const navigate = useNavigate()
 
-  const { data: validation, isLoading } = useQuery({
+  const {
+    data: validation,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: queryKeys.checks.validation(validationId!),
     queryFn: () => getServices().checks.getValidationRun(validationId!),
     enabled: !!validationId,
+    refetchInterval: (query) => {
+      const current = query.state.data
+
+      return current?.status === 'pending' || current?.status === 'running'
+        ? 3000
+        : false
+    },
   })
 
   const { data: checks } = useQuery({
@@ -157,46 +310,93 @@ export function ValidationResults() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-8 w-48" />
-        <Card><CardContent className="p-4"><Skeleton className="h-64" /></CardContent></Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <Skeleton className="h-64" />
+          </CardContent>
+        </Card>
       </div>
     )
   }
 
-  if (!validation) {
+  if (isError || !validation) {
     return (
-      <div className="text-center py-12">
-        <h2 className="text-xl font-semibold text-text mb-2">Validation run not found</h2>
+      <div className="py-12 text-center">
+        <h2 className="mb-2 text-xl font-semibold text-text">
+          {isError
+            ? 'Could not load validation results'
+            : 'Validation run not found'}
+        </h2>
+
+        {isError && (
+          <p className="mb-4 text-text-muted">
+            Check the backend connection and try again.
+          </p>
+        )}
+
         <Button variant="outline" onClick={() => navigate('/')}>
-          <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+          <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
           Back to dashboard
         </Button>
       </div>
     )
   }
 
-  const checkMap = new Map(checks?.map((c) => [c.id, c]) ?? [])
-  const checkRuns = validation.checkRuns.map((run) => ({
-    run,
-    check: checkMap.get(run.checkId)!,
-  })).filter((c) => c.check)
+  const checkMap = new Map(
+    checks?.map((check) => [check.id, check]) ?? []
+  )
 
-  const passedCount = checkRuns.filter((c) => c.run.status === 'passed').length
-  const failedCount = checkRuns.filter((c) => c.run.status === 'failed').length
-  const skippedCount = checkRuns.filter((c) => c.run.status === 'skipped').length
-  const timedOutCount = checkRuns.filter((c) => c.run.status === 'timed-out').length
-  const notConfiguredCount = checkRuns.filter((c) => c.run.status === 'not-configured').length
-  const unavailableCount = checkRuns.filter((c) => c.run.status === 'unavailable').length
+  const checkRuns = validation.checkRuns
+    .map((run) => ({
+      run,
+      check: checkMap.get(run.checkId),
+    }))
+    .filter(
+      (item): item is { run: CheckRun; check: Check } =>
+        item.check !== undefined
+    )
+
+  const passedCount = checkRuns.filter(
+    ({ run }) => run.status === 'passed'
+  ).length
+
+  const failedCount = checkRuns.filter(
+    ({ run }) => run.status === 'failed'
+  ).length
+
+  const otherCount = checkRuns.filter(
+    ({ run }) => run.status !== 'passed' && run.status !== 'failed'
+  ).length
+
+  const duration =
+    validation.startedAt && validation.completedAt
+      ? formatDuration(
+        new Date(validation.completedAt).getTime()
+        - new Date(validation.startedAt).getTime()
+      )
+      : '—'
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Link to={validation.patchId ? `/patches/${validation.patchId}` : '/'} className="text-text-muted hover:text-text transition-colors">
+          <Link
+            to={validation.patchId ? `/patches/${validation.patchId}` : '/'}
+            className="text-text-muted transition-colors hover:text-text"
+            aria-label="Back to patch"
+          >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
+
           <div>
-            <h1 className="text-2xl font-bold text-text">Validation Results</h1>
-            <p className="text-text-muted mt-1">Validation run #{validation.id.slice(-8)}</p>
+            <h1 className="text-2xl font-bold text-text">
+              Validation Results
+            </h1>
+
+            <p className="mt-1 text-text-muted">
+              Validation run #{validation.id.slice(-8)}
+            </p>
           </div>
         </div>
       </div>
@@ -204,25 +404,32 @@ export function ValidationResults() {
       <div className="flex flex-wrap items-center gap-4 text-sm text-text-muted">
         <div className="flex items-center gap-1">
           <span>Patch:</span>
-          <span className="font-mono text-text">{validation.patchId?.slice(-8)}</span>
+          <span className="font-mono text-text">
+            {validation.patchId?.slice(-8)}
+          </span>
         </div>
+
         <div className="flex items-center gap-1">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Started {formatRelativeTime(validation.startedAt)}</span>
+          <span>
+            {validation.startedAt
+              ? `Started ${formatRelativeTime(validation.startedAt)}`
+              : 'Not started'}
+          </span>
         </div>
+
         {validation.completedAt && (
           <div className="flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Completed {formatRelativeTime(validation.completedAt)}</span>
+            <span>
+              Completed {formatRelativeTime(validation.completedAt)}
+            </span>
           </div>
         )}
+
         <div className="flex items-center gap-1">
           <span>Duration:</span>
-          <span className="font-mono text-text">
-            {validation.startedAt && validation.completedAt
-              ? formatDuration(new Date(validation.completedAt).getTime() - new Date(validation.startedAt).getTime())
-              : '—'}
-          </span>
+          <span className="font-mono text-text">{duration}</span>
         </div>
       </div>
 
@@ -231,19 +438,27 @@ export function ValidationResults() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="p-4 text-center">
-            <p className="text-3xl font-bold text-success">{passedCount}</p>
+            <p className="text-3xl font-bold text-success">
+              {passedCount}
+            </p>
             <p className="text-sm text-text-muted">Passed</p>
           </CardContent>
         </Card>
+
         <Card>
           <CardContent className="p-4 text-center">
-            <p className="text-3xl font-bold text-error">{failedCount}</p>
+            <p className="text-3xl font-bold text-error">
+              {failedCount}
+            </p>
             <p className="text-sm text-text-muted">Failed</p>
           </CardContent>
         </Card>
+
         <Card>
           <CardContent className="p-4 text-center">
-            <p className="text-3xl font-bold text-text-muted">{skippedCount + timedOutCount + notConfiguredCount + unavailableCount}</p>
+            <p className="text-3xl font-bold text-text-muted">
+              {otherCount}
+            </p>
             <p className="text-sm text-text-muted">Other</p>
           </CardContent>
         </Card>
@@ -251,18 +466,26 @@ export function ValidationResults() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">Check Results</CardTitle>
+          <CardTitle>Check Results</CardTitle>
         </CardHeader>
+
         <CardContent>
           {checkRuns.length === 0 ? (
-            <div className="text-center py-8 text-text-muted">
-              <Shield className="h-12 w-12 mx-auto mb-3 opacity-50" aria-hidden="true" />
-              <p>No check runs found</p>
+            <div className="py-8 text-center text-text-muted">
+              <Shield
+                className="mx-auto mb-3 h-12 w-12 opacity-50"
+                aria-hidden="true"
+              />
+              <p>No check runs available.</p>
             </div>
           ) : (
             <div className="space-y-3">
               {checkRuns.map(({ run, check }) => (
-                <CheckRunRow key={run.id} run={run} check={check} />
+                <CheckRunRow
+                  key={run.id}
+                  run={run}
+                  check={check}
+                />
               ))}
             </div>
           )}
@@ -272,16 +495,26 @@ export function ValidationResults() {
       <Card className="border-warning-border/50 bg-warning-bg/20">
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
-            <div className="h-8 w-8 rounded-lg bg-warning-bg flex items-center justify-center shrink-0">
-              <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg">
+              <AlertTriangle
+                className="h-4 w-4 text-warning"
+                aria-hidden="true"
+              />
             </div>
+
             <div className="flex-1">
-              <h3 className="font-medium text-text">Demo Mode — Simulated Results</h3>
-              <p className="text-text-muted mt-1">
-                These validation results are simulated for demonstration purposes. No real tests were executed,
-                no code was built, and no security scans were performed. Results do not guarantee correctness.
+              <h3 className="font-medium text-text">
+                Validation status
+              </h3>
+
+              <p className="mt-1 text-text-muted">
+                Review the individual check results above. Checks may be
+                simulated, unavailable, or not configured. Passing checks
+                do not guarantee that a patch is correct.
                 <br />
-                <strong className="text-text">A patch is only considered verified when all required checks pass.</strong>
+                <strong className="text-text">
+                  Patch verification is currently disabled.
+                </strong>
               </p>
             </div>
           </div>
